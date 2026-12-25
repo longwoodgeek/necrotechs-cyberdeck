@@ -6,14 +6,19 @@
 
 ---
 
-## 1. Hard Safety Firewall (Real Mode vs. Cosplay Mode)
+## 1. Hardware-Enforced Safety Firewall (Physically Separate SD Card — `DECIDED`)
 
-Even though Real Mode and Cosplay Mode run on the exact same physical CyberDeck and share the exact same `S1–S16` RP2040 USB HID keypad bindings, they are **completely separate software entrypoints**:
+Even though Real Mode and Cosplay Mode run on the exact same physical CyberDeck and share the exact same `S1–S16` RP2040 USB HID keypad bindings, isolation is enforced **at the hardware boot-media level**, not merely in software:
 
-1. **Zero Radio TX / Zero Operational Writes:** Cosplay Mode launches with LoRa/radio transmit disabled and zero write access to real incident databases or message queues. Button presses on a convention floor can never transmit live packets or pollute real logs.
-2. **Read-Only Real Local Sensors Allowed:** Cosplay skins may read harmless local Pi telemetry (actual battery %, CPU temperature, local clock, ambient BME280 temperature/humidity, or live USB camera preview) and style them in-universe so the prop feels genuinely alive.
-3. **Clear Escape Hatch (`S16`):** Pressing `S16` (`HELP` in Real Mode) while in Cosplay Mode never pretends to transmit an emergency request; it displays `COSPLAY PROP MODE — RADIO TX LOCKED` with a deliberate action to exit into Real Mode if needed.
-4. **Convention Prop Safety:** Any wearable prop attachments (such as an Omni-Blade or dummy jack cable) must use blunt, rounded, lightweight materials compliant with venue prop policies.
+1. **Separate Removable Cosplay microSD Card (`BOOT_ORDER=0xf461`):**
+   - **No SD card inserted** → Raspberry Pi 5 boots **Real FECC** from the internal NVMe SSD.
+   - **Cosplay microSD card inserted** → Pi 5 boots the standalone **Cosplay OS** from SD.
+2. **Kernel-Level NVMe & Radio Isolation (`dtparam=pciex1=off`):**
+   - The Cosplay SD card's `/boot/firmware/config.txt` disables PCIe (`dtparam=pciex1=off`) so the Real FECC NVMe SSD is not even enumerated by Linux while booted into Cosplay Mode, and omits all LoRa/radio transmit overlays.
+   - Zero operational software (SentinelLink, RadNet, Reticulum), incident databases, or operator keys exist on the Cosplay SD card — making accidental transmissions or log writes on a convention floor physically impossible.
+3. **Read-Only Real Local Sensors Allowed:** Cosplay skins may read harmless local Pi telemetry (actual battery %, CPU temperature, local clock, ambient BME280 temperature/humidity, or live USB camera preview) and style them in-universe so the prop feels genuinely alive.
+4. **Clear Physical Transition (`S16`):** Pressing `S16` (`HELP` in Real Mode) while on the Cosplay SD never pretends to transmit an emergency request; it displays `COSPLAY SD ACTIVE — RADIO TX LOCKED` (power off and remove SD card to boot Real FECC).
+5. **Convention Prop Safety:** Any wearable prop attachments (such as an Omni-Blade or dummy jack cable) must use blunt, rounded, lightweight materials compliant with venue prop policies.
 
 ---
 
@@ -21,7 +26,7 @@ Even though Real Mode and Cosplay Mode run on the exact same physical CyberDeck 
 
 Rather than transplanting the Raspberry Pi 5, NVMe HAT, two displays, and ribbon cables into a brand-new enclosure for every cosplay, the recommended CAD approach splits the enclosure into two layers:
 
-1. **Permanent Inner Core ("Electronics Sled"):** Holds the Pi 5 stack, 5" & 2.4" displays, twin barrel hinge, RP2040 keypad module, and internal cables permanently, with brass heat-set inserts (`M2.5` or `M3`) around the perimeter.
+1. **Permanent Inner Core ("Electronics Sled"):** Holds the Pi 5 stack, 5" & 2.4" displays, twin barrel hinge, RP2040 keypad module, and internal cables permanently, with brass heat-set inserts (`M2.5` or `M3`) around the perimeter — plus a **clean external microSD access slot (or flip hatch)** so the Cosplay SD card can be swapped without disassembling the deck.
 2. **Swappable Outer Armor Skins:** Quick-change cosmetic lid covers, lower bezel shrouds, corner bumpers, and side-rail prop attachments printed in theme-matched filaments — swapping from Real FECC to any cosplay in ~2 minutes without flexing ribbon cables.
 
 ### Suggested Filament & Shell Colorways
