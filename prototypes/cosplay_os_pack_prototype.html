@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosplay OS (microSD #1) — Interactive 4-Pack &amp; Prop Display Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      --background: #090d14;
+      --card: #111827;
+      --border: #1f2937;
+      --foreground: #f3f4f6;
+      --muted-foreground: #9ca3af;
+      --secondary: #1f2937;
+      --secondary-foreground: #f9fafb;
+    }
+    .scanlines {
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+    /* Theme-specific LCD interiors */
+    .theme-admech {
+      background: radial-gradient(circle at top right, #2b1810, #140c08 75%);
+      color: #e8c37e;
+      border-color: #b45309 !important;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .theme-fallout {
+      background: radial-gradient(circle at center, #082311, #031007 85%);
+      color: #4ade80;
+      border-color: #22c55e !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      text-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
+    }
+    .theme-cyberpunk {
+      background: linear-gradient(135deg, #160612 0%, #090b16 55%, #1c0512 100%);
+      color: #f43f5e;
+      border-color: #f43f5e !important;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .theme-omnitool {
+      background: radial-gradient(circle at center, #2d1202, #120701 80%);
+      color: #fb923c;
+      border-color: #f97316 !important;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      text-shadow: 0 0 8px rgba(249, 115, 22, 0.5);
+    }
+    .transparent-oled-glass {
+      background: linear-gradient(135deg, rgba(148, 163, 184, 0.16), rgba(30, 41, 59, 0.35), rgba(148, 163, 184, 0.12));
+      backdrop-filter: blur(2px);
+      box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.18), 0 0 16px rgba(56, 189, 248, 0.12);
+    }
+    .key-btn:active {
+      transform: translateY(1px) scale(0.97);
+    }
+    @keyframes bladeGlow {
+      0%, 100% { box-shadow: 0 0 10px #f97316, 0 0 24px #ea580c; }
+      50% { box-shadow: 0 0 18px #fb923c, 0 0 36px #f97316; }
+    }
+    .omni-blade-active {
+      animation: bladeGlow 1.1s infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <div class="max-w-6xl mx-auto space-y-4">
+
+    <!-- Top Bench Header & Theme Pack Switcher -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight flex flex-wrap items-center gap-2">
+            <span>Cosplay OS (microSD #1) — 4-Pack &amp; Prop Display Studio</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-500 border border-amber-500/40">PCIe NVMe OFF // RADIO TX LOCKED</span>
+          </h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            Physically isolated microSD #1 (<code class="font-mono">dtparam=pciex1=off</code>). Uses real local Pi telemetry + S1–S16 keypad + optional 1.28&quot; GC9A01 round IPS &amp; 1.51&quot; Transparent OLED!
+          </p>
+        </div>
+
+        <button onclick="triggerPropLock()" class="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">
+          Test S16 Prop-Lock Safety
+        </button>
+      </div>
+
+      <!-- 4 Theme Pack Selector Buttons -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-[var(--border)] text-xs">
+        <button id="pack-admech" onclick="setPack('admech')" class="p-2.5 rounded-lg border text-left font-bold cursor-pointer transition">
+          <div class="font-mono text-[11px] opacity-75">SHELL 01 // BRASS &amp; CRIMSON</div>
+          <div class="text-sm">AdMech Cogitator</div>
+        </button>
+        <button id="pack-fallout" onclick="setPack('fallout')" class="p-2.5 rounded-lg border text-left font-bold cursor-pointer transition">
+          <div class="font-mono text-[11px] opacity-75">SHELL 02 // CRT PHOSPHOR</div>
+          <div class="text-sm">Fallout G.E.C.K.O.S.</div>
+        </button>
+        <button id="pack-cyberpunk" onclick="setPack('cyberpunk')" class="p-2.5 rounded-lg border text-left font-bold cursor-pointer transition">
+          <div class="font-mono text-[11px] opacity-75">SHELL 03 // ARASAKA 2077</div>
+          <div class="text-sm">Cyberpunk Netrunner</div>
+        </button>
+        <button id="pack-omnitool" onclick="setPack('omnitool')" class="p-2.5 rounded-lg border text-left font-bold cursor-pointer transition">
+          <div class="font-mono text-[11px] opacity-75">SHELL 04 // HOLO-FORGE</div>
+          <div class="text-sm">Mass Effect Omni-Tool</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- MAIN GRID: CYBERDECK (LEFT 8 COLS) + AUXILIARY PROP DISPLAYS (RIGHT 4 COLS) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT: DUAL-SCREEN CYBERDECK IN COSPLAY MODE -->
+      <div class="lg:col-span-8 rounded-2xl p-3 sm:p-4 bg-[#14171f] border-2 border-slate-700 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-300 px-1">
+          <span id="deck-top-label" class="font-bold">5&quot; UPPER DISPLAY (1024×600) — COSPLAY SD #1</span>
+          <span class="text-emerald-400">REAL TELEMETRY: BAT 94% • CPU 44°C • ZERO RF TX</span>
+        </div>
+
+        <!-- 5" UPPER COSPLAY SCREEN -->
+        <div id="cosplay-5in" class="rounded-xl border-2 p-3 sm:p-4 min-h-[340px] flex flex-col justify-between relative overflow-hidden transition-all">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- LOWER DECK: 2.4" SCREEN + ROTARY KNOB + MINI KEYPAD -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-1">
+          <!-- 2.4" Lower Screen -->
+          <div class="sm:col-span-7 flex flex-col space-y-1">
+            <span class="text-xs font-mono text-slate-400">2.4&quot; LOWER SPI (320×240) — SUB-PANEL &amp; AUDIO/SFX</span>
+            <div id="cosplay-24in" class="rounded-xl border-2 p-2.5 min-h-[175px] flex flex-col justify-between relative overflow-hidden">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right Side: Rotary Knob + Quick Cosplay Controls -->
+          <div class="sm:col-span-5 flex flex-col space-y-1">
+            <span class="text-xs font-mono text-slate-400">TACTILE PROP CONTROLS (ROTARY + RP2040)</span>
+            <div class="rounded-xl border border-slate-700 bg-[#0b0e14] p-3 flex-1 flex flex-col justify-between gap-2.5 text-xs font-mono text-slate-200">
+              <!-- Interactive Rotary Knob (Fallout & AdMech!) -->
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-bold text-amber-300">BRASS ROTARY KNOB</div>
+                  <div id="rotary-label" class="text-slate-400">DETENT 1 / 4</div>
+                </div>
+                <button onclick="turnRotary()" class="key-btn w-12 h-12 rounded-full bg-gradient-to-br from-amber-600 via-amber-800 to-stone-900 border-2 border-amber-400 shadow-lg flex items-center justify-center cursor-pointer relative" title="Click to click rotary switch!">
+                  <span id="rotary-pointer" class="w-1.5 h-5 bg-amber-200 rounded-full origin-bottom -translate-y-1.5 transition-transform duration-200"></span>
+                </button>
+              </div>
+
+              <!-- Quick Action Row -->
+              <div class="grid grid-cols-2 gap-1.5">
+                <button onclick="triggerSfx()" class="key-btn py-2 px-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold cursor-pointer">
+                  8&#937; SFX CHIME
+                </button>
+                <button onclick="toggleBlade()" id="btn-blade" class="key-btn py-2 px-2 rounded bg-orange-950/70 hover:bg-orange-900 border border-orange-500/60 text-orange-300 font-bold cursor-pointer">
+                  OMNI-BLADE LED
+                </button>
+                <button onclick="cycleSubMode()" class="key-btn py-2 px-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 font-bold cursor-pointer">
+                  NEXT TAB (S8)
+                </button>
+                <button onclick="triggerPropLock()" class="key-btn py-2 px-2 rounded bg-rose-950 hover:bg-rose-900 border border-rose-500 text-rose-200 font-bold cursor-pointer">
+                  S16 (LOCKED)
+                </button>
+              </div>
+
+              <div id="cosplay-toast" class="text-center px-2 py-1 rounded bg-black/60 border border-slate-800 text-amber-300/90 text-[11px]">
+                Click the brass rotary knob or switch packs!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: AUXILIARY PROP DISPLAYS (LIVE CANVAS!) -->
+      <div class="lg:col-span-4 space-y-4">
+
+        <!-- 1.28" ROUND GC9A01 (240x240) — SINGLE AUSPEX OR DUAL BIONIC EYES! -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold">1.28&quot; Round GC9A01 (240×240 IPS)</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Supports 1–3× SPI round IPS units (single dial or dual goggles)</div>
+            </div>
+            <button onclick="toggleDualEyes()" id="btn-dual-eyes" class="px-2.5 py-1 rounded-md text-xs font-bold bg-[var(--secondary)] hover:opacity-90 border border-[var(--border)] cursor-pointer">
+              Dual Goggle Eyes
+            </button>
+          </div>
+
+          <div class="flex items-center justify-center gap-3 py-2 bg-[#07090e] rounded-xl border border-slate-800">
+            <canvas id="gc9a01-left" width="150" height="150" class="rounded-full border-4 border-amber-700/80 shadow-lg"></canvas>
+            <canvas id="gc9a01-right" width="120" height="120" class="hidden rounded-full border-4 border-amber-700/80 shadow-lg"></canvas>
+          </div>
+
+          <div id="round-caption" class="text-xs text-[var(--muted-foreground)]">
+            Live animation preview — driven zero-solder off an ESP32 breakout board (shared SPI + 2 CS pins for dual goggles!).
+          </div>
+        </div>
+
+        <!-- 1.51" TRANSPARENT OLED (128x64 LIGHT BLUE) -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div>
+            <div class="text-xs font-bold">1.51&quot; Transparent OLED (128×64 Glass)</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Waveshare Light-Blue I2C/SPI — See-Through HUD!</div>
+          </div>
+
+          <!-- Simulated transparent glass over dark workshop backdrop -->
+          <div class="rounded-xl p-3 border border-sky-400/40 relative overflow-hidden" style="background: repeating-linear-gradient(45deg, #0b1220 0px, #0b1220 12px, #111b2e 12px, #111b2e 24px);">
+            <div class="transparent-oled-glass rounded-lg border border-sky-300/60 p-2 flex items-center justify-center">
+              <canvas id="oled-canvas" width="256" height="128" class="w-full max-w-[256px] h-auto"></canvas>
+            </div>
+          </div>
+
+          <div class="text-xs text-[var(--muted-foreground)]">
+            Exact 2:1 (`128×64`) pixel aspect — zero-clutter telemetry floating on clear glass for Cyberpunk, Omni-Tool, or ROSETTA-HUD!
+          </div>
+        </div>
+
+        <!-- Hardware Safety Plaque -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 text-xs space-y-1">
+          <div class="font-bold flex items-center justify-between">
+            <span>Physical Isolation Guarantee</span>
+            <span class="font-mono text-emerald-500">VERIFIED DESIGN</span>
+          </div>
+          <p class="text-[var(--muted-foreground)]">
+            All 4 cosplay packs share <code class="font-mono">microSD #1</code> with <code class="font-mono">dtparam=pciex1=off</code>. WatchfireOS NVMe is never even mounted — and every shell still hides a tiny Sharpie plaque inside for builder initials… and a tiny goose!
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const state = {
+      pack: 'admech', // 'admech' | 'fallout' | 'cyberpunk' | 'omnitool'
+      rotary: 0, // 0..3
+      dualEyes: false,
+      bladeOn: false,
+      propLockOpen: false,
+      breachSolved: false,
+      breachSeq: ['55', 'E9', 'BD'],
+      breachPicked: [],
+      t: 0,
+    };
+
+    const PACK_META = {
+      admech: {
+        title: 'ADEPTUS MECHANICUS // NOOSPHERE COGITATOR MK.V',
+        tabs: ['LITANY', 'AUSPEX', 'REACTOR', 'CANTICLE'],
+        rotaryNames: ['LITANY OF IGNITION', 'AUSPEX SWEEP', 'MACHINE SPIRIT', 'BINHARIC CHANT'],
+        sfx: '8Ω Speaker: Incense-blessed servo chime & low Gregorian dial-up hum!',
+      },
+      fallout: {
+        title: 'ROBCO-FREE // G.E.C.K.O.S. FIELD TERMINAL v2.077',
+        tabs: ['STAT', 'INV', 'DATA', 'RADIO'],
+        rotaryNames: ['STAT // VITALS', 'INV // GEAR', 'DATA // HOLOTAPES', 'RADIO // STATIC'],
+        sfx: '8Ω Speaker: Crisp mechanical Geiger tick & CRT relay clunk!',
+      },
+      cyberpunk: {
+        title: 'ARASAKA-ERA // NETRUNNER DECK v2077.4',
+        tabs: ['BREACH', 'DAEMONS', 'ICE-SCAN', 'SHARD'],
+        rotaryNames: ['BREACH MATRIX', 'PING DAEMON', 'OPTICS JAMMER', 'SHARD DUMP'],
+        sfx: '8Ω Speaker: High-voltage synth jack-in & telemetry glitch chirp!',
+      },
+      omnitool: {
+        title: 'ALLIANCE // OMNI-TOOL HOLO-FORGE v4.2',
+        tabs: ['FORGE', 'SCAN', 'CODEX', 'BLADE'],
+        rotaryNames: ['OMNI-GEL FORGE', 'BIO-SCANNER', 'CODEX ENTRY', 'OMNI-BLADE RAIL'],
+        sfx: '8Ω Speaker: Holographic amber chime & Omni-Blade plasma hum!',
+      },
+    };
+
+    function setPack(p) {
+      state.pack = p;
+      state.propLockOpen = false;
+      state.rotary = 0;
+      if (p !== 'omnitool') state.bladeOn = false;
+      setToast(`Loaded Cosplay Pack: ${PACK_META[p].title}`);
+      renderAll();
+    }
+
+    function turnRotary() {
+      state.rotary = (state.rotary + 1) % 4;
+      state.propLockOpen = false;
+      setToast(`Rotary Click → Detent ${state.rotary + 1}: ${PACK_META[state.pack].rotaryNames[state.rotary]}`);
+      renderAll();
+    }
+
+    function cycleSubMode() {
+      turnRotary();
+    }
+
+    function triggerSfx() {
+      setToast(PACK_META[state.pack].sfx);
+    }
+
+    function toggleBlade() {
+      state.bladeOn = !state.bladeOn;
+      if (state.bladeOn && state.pack !== 'omnitool') {
+        state.pack = 'omnitool';
+        state.rotary = 3;
+      }
+      setToast(state.bladeOn ? 'OMNI-BLADE LED RAIL: ENGAGED (GPIO PWM Amber Glow ON!)' : 'OMNI-BLADE LED RAIL: STOWED');
+      renderAll();
+    }
+
+    function toggleDualEyes() {
+      state.dualEyes = !state.dualEyes;
+      const right = document.getElementById('gc9a01-right');
+      const left = document.getElementById('gc9a01-left');
+      const btn = document.getElementById('btn-dual-eyes');
+      if (state.dualEyes) {
+        right.classList.remove('hidden');
+        left.width = 120; left.height = 120;
+        btn.textContent = 'Single Auspex Dial';
+      } else {
+        right.classList.add('hidden');
+        left.width = 150; left.height = 150;
+        btn.textContent = 'Dual Goggle Eyes';
+      }
+    }
+
+    function triggerPropLock() {
+      state.propLockOpen = !state.propLockOpen;
+      setToast(state.propLockOpen ? 'S16 Pressed: Hardware Prop-Lock active — ZERO RF emitted!' : 'Returned to Cosplay display.');
+      renderAll();
+    }
+
+    function pickBreach(hex) {
+      if (state.breachSolved) {
+        state.breachPicked = [];
+        state.breachSolved = false;
+      }
+      state.breachPicked.push(hex);
+      const idx = state.breachPicked.length - 1;
+      if (state.breachSeq[idx] !== hex) {
+        state.breachPicked = [];
+        setToast(`ICE REJECTED ${hex} — Buffer reset! Target: 55 → E9 → BD`);
+      } else if (state.breachPicked.length === state.breachSeq.length) {
+        state.breachSolved = true;
+        setToast('BREACH PROTOCOL COMPLETE! DAEMON UPLOADED (PROP SIM ONLY)');
+      } else {
+        setToast(`BUFFER MATCH: ${state.breachPicked.join(' → ')}...`);
+      }
+      renderAll();
+    }
+
+    function setToast(msg) {
+      const el = document.getElementById('cosplay-toast');
+      if (el) el.textContent = msg;
+    }
+
+    function renderAll() {
+      // Pack buttons styling
+      ['admech', 'fallout', 'cyberpunk', 'omnitool'].forEach(p => {
+        const b = document.getElementById(`pack-${p}`);
+        const active = state.pack === p;
+        const activeColors = {
+          admech: 'bg-amber-700 text-amber-50 border-amber-400',
+          fallout: 'bg-emerald-600 text-black border-emerald-300',
+          cyberpunk: 'bg-rose-600 text-white border-cyan-300',
+          omnitool: 'bg-orange-500 text-black border-amber-200',
+        };
+        b.className = `p-2.5 rounded-lg border text-left font-bold cursor-pointer transition ${active ? activeColors[p] : 'bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:opacity-90'}`;
+      });
+
+      // Rotary knob angle
+      const angles = [-45, -15, 15, 45];
+      document.getElementById('rotary-pointer').style.transform = `translateY(-6px) rotate(${angles[state.rotary]}deg)`;
+      document.getElementById('rotary-label').textContent = `DETENT ${state.rotary + 1}/4: ${PACK_META[state.pack].tabs[state.rotary]}`;
+
+      // Blade button glow
+      const bladeBtn = document.getElementById('btn-blade');
+      bladeBtn.classList.toggle('omni-blade-active', state.bladeOn);
+      bladeBtn.textContent = state.bladeOn ? 'BLADE: ENGAGED!' : 'OMNI-BLADE LED';
+
+      const s5 = document.getElementById('cosplay-5in');
+      const s24 = document.getElementById('cosplay-24in');
+      const themeClass = `theme-${state.pack}`;
+      s5.className = `rounded-xl border-2 p-3 sm:p-4 min-h-[340px] flex flex-col justify-between relative overflow-hidden transition-all ${themeClass} ${state.pack === 'fallout' ? 'scanlines' : ''}`;
+      s24.className = `rounded-xl border-2 p-2.5 min-h-[175px] flex flex-col justify-between relative overflow-hidden transition-all ${themeClass} ${state.pack === 'fallout' ? 'scanlines' : ''}`;
+
+      // Hardware Prop-Lock Overlay
+      if (state.propLockOpen) {
+        s5.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center p-4 space-y-3 bg-black/75 rounded-lg border-2 border-rose-500 font-mono text-rose-200">
+            <div class="text-xs px-2.5 py-1 rounded bg-rose-600 text-white font-bold">S16 HARDWARE ISOLATION GUARD</div>
+            <div class="text-lg sm:text-xl font-bold text-white">COSPLAY SD #1 ACTIVE — RADIO TX LOCKED</div>
+            <p class="text-xs max-w-md opacity-90">
+              PCIe NVMe is disabled (<code class="text-amber-300">dtparam=pciex1=off</code>). Zero SentinelLink, RadNet, or LoRa TX drivers exist on this card. Power off and remove microSD #1 to boot real WatchfireOS.
+            </p>
+            <button onclick="triggerPropLock()" class="px-5 py-2 rounded-lg bg-amber-500 text-black font-bold text-xs cursor-pointer">
+              DISMISS &amp; RETURN TO COSPLAY PACK
+            </button>
+          </div>
+        `;
+        s24.innerHTML = `<div class="flex-1 flex items-center justify-center text-xs font-mono text-center opacity-85">PROP MODE ONLY<br/>ZERO RF / ZERO REAL LOGS</div>`;
+        return;
+      }
+
+      const meta = PACK_META[state.pack];
+      const tabBar = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-current/30 text-xs">
+          <span class="font-bold tracking-wider">${meta.title}</span>
+          <div class="flex gap-1">
+            ${meta.tabs.map((t, i) => `
+              <button onclick="state.rotary=${i}; renderAll();" class="px-2 py-0.5 rounded font-bold border border-current/40 cursor-pointer ${state.rotary === i ? 'bg-current text-black' : 'opacity-70 hover:opacity-100'}">
+                <span class="${state.rotary === i ? 'text-black' : ''}">${t}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      if (state.pack === 'admech') {
+        s5.innerHTML = `
+          ${tabBar}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 flex-1 text-xs">
+            <div class="p-3 rounded-lg bg-black/40 border border-amber-700/70 space-y-2">
+              <div class="font-bold text-red-400 tracking-widest uppercase">++ MACHINE SPIRIT CANTICLE ++</div>
+              <div class="italic leading-relaxed text-amber-100/90">
+                "From the weakness of the flesh, Omnissiah save us. From the lies of the Antipath, circuit preserve us."
+              </div>
+              <div class="pt-1 font-mono text-[11px] text-amber-400/90">
+                BINHARIC: 01000111 01001111 01001111 01010011 01000101
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-black/40 border border-amber-700/70 space-y-1.5 font-mono">
+              <div class="font-bold text-amber-300">++ REAL COGITATOR VITALS ++</div>
+              <div class="flex justify-between"><span>POTENTIA CELL (X1203):</span><span class="text-emerald-400 font-bold">94% (4.09V)</span></div>
+              <div class="flex justify-between"><span>CORE THERMAL:</span><span class="text-amber-200">44.2 °C (BLESSED)</span></div>
+              <div class="flex justify-between"><span>AUX OPTICS (GC9A01):</span><span class="text-red-400">3x ONLINE</span></div>
+              <div class="flex justify-between"><span>VOX SEAL (RF TX):</span><span class="text-emerald-400">AIR-GAPPED</span></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-2 border-t border-amber-700/40 font-mono">
+            <span>ROTARY DETENT: ${meta.rotaryNames[state.rotary]}</span>
+            <span class="text-red-400">++ AVE DEUS MECHANICUS ++</span>
+          </div>
+        `;
+        s24.innerHTML = `
+          <div class="text-xs font-bold border-b border-amber-700/40 pb-1">PURITY SEAL // LITANY PAD</div>
+          <div class="grid grid-cols-2 gap-1.5 my-2 text-xs font-mono">
+            <button onclick="triggerSfx()" class="p-2 rounded bg-red-950/60 border border-amber-600/60 hover:bg-red-900/60 cursor-pointer">INVOKE CHANT</button>
+            <button onclick="turnRotary()" class="p-2 rounded bg-amber-950/60 border border-amber-600/60 hover:bg-amber-900/60 cursor-pointer">SWEEP AUSPEX</button>
+          </div>
+          <div class="text-[11px] font-mono opacity-80">NOOSPHERE STATUS: LOCAL PROP ONLY • 04:49 TERRA</div>
+        `;
+      } else if (state.pack === 'fallout') {
+        s5.innerHTML = `
+          ${tabBar}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 flex-1 text-xs">
+            <div class="p-3 rounded bg-emerald-950/35 border border-emerald-500/50 space-y-2">
+              <div class="font-bold text-sm">G.E.C.K.O.S. // PERSONAL STATUS</div>
+              <div class="space-y-1">
+                <div>FUSION CELL (4x 18650)</div>
+                <div class="w-full h-3 bg-black border border-emerald-400/60 p-0.5"><div class="h-full bg-emerald-400" style="width:94%"></div></div>
+                <div class="pt-1">PI-5 REACTOR TEMP: 44°C [OPTIMAL]</div>
+                <div>RADS: 0.00 (PROP SIM — NO GEIGER)</div>
+                <div>SPOONS REMAINING: CONSERVE ENERGY</div>
+              </div>
+            </div>
+            <div class="p-3 rounded bg-emerald-950/35 border border-emerald-500/50 space-y-1.5">
+              <div class="font-bold text-sm">ACTIVE DETENT: ${meta.rotaryNames[state.rotary]}</div>
+              <div class="opacity-90">&gt; [✓] CyberDeck Clamshell Core</div>
+              <div class="opacity-90">&gt; [✓] Brass Rotary Selector</div>
+              <div class="opacity-90">&gt; [✓] 256GB Comfort Holotape</div>
+              <div class="opacity-90">&gt; [✓] Tactical Pocket Goose</div>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs pt-2 border-t border-emerald-500/40">
+            <span>HP 94/100</span>
+            <span>AP 100/100</span>
+            <span>MICROSD #1 // ISOLATED</span>
+          </div>
+        `;
+        s24.innerHTML = `
+          <div class="text-xs font-bold border-b border-emerald-500/40 pb-1">G.E.C.K.O.S. // DIAL &amp; RADIO</div>
+          <div class="space-y-1 my-1.5 text-xs">
+            <div>STATION: DIAMOND JAZZ (LOCAL MP3)</div>
+            <div>SIGNAL: [||||||||||--] 82%</div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button onclick="triggerSfx()" class="py-1.5 rounded bg-emerald-500/20 border border-emerald-400 font-bold cursor-pointer">GEIGER CLICK</button>
+            <button onclick="turnRotary()" class="py-1.5 rounded bg-emerald-500/20 border border-emerald-400 font-bold cursor-pointer">CLICK DIAL</button>
+          </div>
+        `;
+      } else if (state.pack === 'cyberpunk') {
+        const matrix = ['55', '1C', 'E9', '7A', 'BD', '55', 'E9', '1C', 'BD'];
+        s5.innerHTML = `
+          ${tabBar}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 flex-1 text-xs">
+            <div class="p-3 rounded bg-black/60 border border-cyan-400/60 space-y-2 text-cyan-300">
+              <div class="flex justify-between font-bold">
+                <span>BREACH MATRIX (TAP SEQUENCE)</span>
+                <span class="text-amber-300">TARGET: 55 → E9 → BD</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${matrix.map(h => `
+                  <button onclick="pickBreach('${h}')" class="key-btn py-2 rounded bg-cyan-950/60 hover:bg-rose-600 hover:text-white border border-cyan-400/50 font-bold cursor-pointer">${h}</button>
+                `).join('')}
+              </div>
+              <div class="text-[11px] font-bold ${state.breachSolved ? 'text-emerald-400' : 'text-rose-400'}">
+                ${state.breachSolved ? '>> DAEMON UPLOADED: OPTICAL PING OK <<' : `BUFFER: [ ${state.breachPicked.join(' ')} ]`}
+              </div>
+            </div>
+            <div class="p-3 rounded bg-black/60 border border-rose-500/60 space-y-1.5 text-rose-200">
+              <div class="font-bold text-rose-400">NETRUNNER DECK // HARDWARE</div>
+              <div>RAM POOL: 4.0 GB LPDDR4X</div>
+              <div>BATTERY CELL: 94% // 4.09V</div>
+              <div>GLASS HUD: 1.51&quot; OLED LINKED</div>
+              <div>SUBNET: <span class="text-cyan-300">AIR-GAPPED (NO REAL TX)</span></div>
+              <div class="pt-1 text-amber-300 text-[11px]">// JOHNNY SILVERHAND TOWER STYLE</div>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs pt-2 border-t border-rose-500/40 text-cyan-300">
+            <span>CYBERDECK_OS // 2077</span>
+            <span class="text-rose-400">ICE STATUS: PROP SIM</span>
+          </div>
+        `;
+        s24.innerHTML = `
+          <div class="text-xs font-bold text-cyan-300 border-b border-rose-500/40 pb-1">QUICKHACK DECK</div>
+          <div class="grid grid-cols-2 gap-1.5 my-2 text-xs">
+            <button onclick="triggerSfx()" class="p-2 rounded bg-rose-950/70 border border-rose-500 text-rose-200 font-bold cursor-pointer">PING</button>
+            <button onclick="triggerSfx()" class="p-2 rounded bg-cyan-950/70 border border-cyan-400 text-cyan-200 font-bold cursor-pointer">OPTICS</button>
+          </div>
+          <div class="text-[11px] text-amber-300">1.51&quot; TRANSPARENT OLED SYNCED</div>
+        `;
+      } else {
+        s5.innerHTML = `
+          ${tabBar}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-3 flex-1 text-xs">
+            <div class="p-3 rounded-lg bg-orange-950/40 border border-orange-500/70 space-y-2">
+              <div class="font-bold text-sm text-amber-200">OMNI-TOOL HOLO-INTERFACE</div>
+              <div class="space-y-1 text-orange-200/90">
+                <div>• THERMAL CLIP / CPU: <strong>44.2 °C</strong></div>
+                <div>• POWER CORE (X1203): <strong>94%</strong></div>
+                <div>• TRANSPARENT HUD: <strong>1.51&quot; GLASS ACTIVE</strong></div>
+                <div>• OMNI-BLADE RAIL: <strong class="${state.bladeOn ? 'text-amber-300' : 'opacity-70'}">${state.bladeOn ? 'ENGAGED (LED ON)' : 'STOWED'}</strong></div>
+              </div>
+            </div>
+            <div class="p-3 rounded-lg bg-orange-950/40 border border-orange-500/70 flex flex-col justify-between">
+              <div class="font-bold text-amber-200">FAKE ORANGE BLADE ATTACHMENT</div>
+              <div class="my-2 h-12 rounded-lg border-2 flex items-center justify-center font-bold tracking-widest transition-all ${state.bladeOn ? 'bg-gradient-to-r from-orange-600 via-amber-400 to-orange-500 text-black border-amber-200 omni-blade-active' : 'bg-black/50 border-orange-800 text-orange-500/60'}">
+                ${state.bladeOn ? '/// OMNI-BLADE DEPLOYED ///' : '[ BLADE STOWED ]'}
+              </div>
+              <button onclick="toggleBlade()" class="w-full py-1.5 rounded bg-orange-500 hover:bg-orange-400 text-black font-bold cursor-pointer">
+                ${state.bladeOn ? 'STOW OMNI-BLADE' : 'DEPLOY OMNI-BLADE LED'}
+              </button>
+            </div>
+          </div>
+          <div class="flex justify-between text-xs pt-2 border-t border-orange-500/40 font-mono">
+            <span>SYSTEMS ALLIANCE // PROP MODE</span>
+            <span>MEDI-GEL: 4/4</span>
+          </div>
+        `;
+        s24.innerHTML = `
+          <div class="text-xs font-bold border-b border-orange-500/40 pb-1">OMNI-TOOL // QUICK RAIL</div>
+          <div class="grid grid-cols-2 gap-1.5 my-2 text-xs">
+            <button onclick="toggleBlade()" class="p-2 rounded bg-orange-500/25 border border-orange-400 font-bold cursor-pointer">BLADE</button>
+            <button onclick="triggerSfx()" class="p-2 rounded bg-orange-500/25 border border-orange-400 font-bold cursor-pointer">SCAN PULSE</button>
+          </div>
+          <div class="text-[11px] opacity-85">GLASS OLED HUD + RAIL LED READY</div>
+        `;
+      }
+    }
+
+    // ---------- LIVE ANIMATED CANVASES (1.28" GC9A01 & 1.51" TRANSPARENT OLED) ----------
+    function drawRoundDisplay(canvas, phaseOffset) {
+      if (!canvas || canvas.classList.contains('hidden')) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, r = w * 0.46;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.fillStyle = '#05070a';
+      ctx.beginPath(); ctx.arc(cx, cy, r + 4, 0, Math.PI * 2); ctx.fill();
+
+      const t = state.t + phaseOffset;
+
+      if (state.pack === 'admech') {
+        // Glowing Crimson AdMech Servo-Eye / Auspex Radar
+        const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, r);
+        grad.addColorStop(0, '#ff3b30');
+        grad.addColorStop(0.45, '#7f1d1d');
+        grad.addColorStop(1, '#120505');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+
+        // Spinning gear teeth ring
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 12; i++) {
+          const a = t * 0.6 + (i * Math.PI * 2) / 12;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * (r * 0.72), cy + Math.sin(a) * (r * 0.72));
+          ctx.lineTo(cx + Math.cos(a) * (r * 0.92), cy + Math.sin(a) * (r * 0.92));
+          ctx.stroke();
+        }
+        // Dilating iris reticle
+        const irisR = r * (0.26 + Math.sin(t * 2.2) * 0.06);
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(cx, cy, irisR, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fff5f5';
+        ctx.beginPath(); ctx.arc(cx + Math.cos(t) * 4, cy + Math.sin(t * 0.7) * 3, 4, 0, Math.PI * 2); ctx.fill();
+      } else if (state.pack === 'fallout') {
+        // Phosphor Green Radar / Geiger Dial
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 1.5;
+        [0.3, 0.6, 0.9].forEach(k => {
+          ctx.beginPath(); ctx.arc(cx, cy, r * k, 0, Math.PI * 2); ctx.stroke();
+        });
+        const sweep = (t * 1.4) % (Math.PI * 2);
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(sweep) * r * 0.9, cy + Math.sin(sweep) * r * 0.9);
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('GECKOS', cx, cy + r * 0.52);
+      } else if (state.pack === 'cyberpunk') {
+        // Neon Cyan & Crimson ICE Ring
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.82, t, t + Math.PI * 1.3); ctx.stroke();
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, r * 0.6, -t * 1.4, -t * 1.4 + Math.PI * 1.1); ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.font = 'bold 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ICE OK', cx, cy + 5);
+      } else {
+        // Mass Effect Orange Hex Core
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = t * 0.5 + (i * Math.PI) / 3;
+          const x = cx + Math.cos(a) * r * 0.78, y = cy + Math.sin(a) * r * 0.78;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.fillStyle = state.bladeOn ? '#fde047' : '#f97316';
+        ctx.font = 'bold 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(state.bladeOn ? 'BLADE' : 'OMNI', cx, cy + 4);
+      }
+    }
+
+    function drawTransparentOled() {
+      const c = document.getElementById('oled-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Authentic Light-Blue Transparent OLED glow (#7dd3fc)
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.lineWidth = 1.5;
+
+      // Corner brackets
+      ctx.beginPath();
+      ctx.moveTo(6, 20); ctx.lineTo(6, 6); ctx.lineTo(22, 6);
+      ctx.moveTo(234, 6); ctx.lineTo(250, 6); ctx.lineTo(250, 20);
+      ctx.moveTo(6, 108); ctx.lineTo(6, 122); ctx.lineTo(22, 122);
+      ctx.moveTo(234, 122); ctx.lineTo(250, 122); ctx.lineTo(250, 108);
+      ctx.stroke();
+
+      ctx.font = 'bold 14px monospace';
+      const titleMap = {
+        admech: 'AUSPEX // 94% BAT',
+        fallout: 'G.E.C.K.O.S. HUD',
+        cyberpunk: 'NETRUNNER // ICE',
+        omnitool: state.bladeOn ? 'OMNI-BLADE ACTIVE' : 'OMNI-HUD // 94%',
+      };
+      ctx.fillText(titleMap[state.pack], 18, 28);
+
+      ctx.font = '12px monospace';
+      ctx.fillText(`MODE: ${PACK_META[state.pack].tabs[state.rotary]}`, 18, 52);
+      ctx.fillText('TEMP: 44C   RF: LOCKED', 18, 74);
+
+      // Animated signal bar at bottom
+      const bars = 12;
+      for (let i = 0; i < bars; i++) {
+        const h = 8 + Math.round(Math.abs(Math.sin(state.t * 2.5 + i * 0.55)) * 22);
+        ctx.fillRect(18 + i * 18, 114 - h, 11, h);
+      }
+    }
+
+    function animate() {
+      state.t += 0.035;
+      drawRoundDisplay(document.getElementById('gc9a01-left'), 0);
+      drawRoundDisplay(document.getElementById('gc9a01-right'), 0.25);
+      drawTransparentOled();
+      requestAnimationFrame(animate);
+    }
+
+    renderAll();
+    animate();
+  </script>
+</body>
+</html>
